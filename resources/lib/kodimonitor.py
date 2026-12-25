@@ -183,6 +183,19 @@ class KodiMonitor(xbmc.Monitor):
         except exceptions.PlaylistError:
             LOG.info('Could not build Plex playlist for: %s', items)
 
+    @staticmethod
+    def _get_lastplayed(plex_id, plex_type):
+        """
+        Returns the date of the last playback from the Kodi DB or None
+        """
+        if plex_type not in v.PLEX_VIDEOTYPES:
+            return
+        with PlexDB(lock=False) as plexdb:
+            db_item = plexdb.item_by_id(plex_id, plex_type)
+        if db_item:
+            with kodi_db.KodiVideoDB(lock=False) as kodidb:
+                return kodidb.get_lastplayed(db_item['kodi_fileid'])
+
     def _json_item(self, playerid):
         """
         Uses JSON RPC to get the playing item's info and returns the tuple
@@ -370,6 +383,7 @@ class KodiMonitor(xbmc.Monitor):
         status['plex_type'] = plex_type
         status['playmethod'] = item.playmethod
         status['playcount'] = item.playcount
+        status['lastplayed'] = self._get_lastplayed(plex_id, plex_type)
         status['external_player'] = app.APP.player.isExternalPlayer() == 1
         LOG.debug('Set the player state: %s', status)
 
@@ -530,9 +544,11 @@ def _playback_progress(status, ended, db_item):
     elif not status['external_player'] and time < v.IGNORE_SECONDS_AT_START:
         LOG.debug('Ignoring playback less than %s seconds',
                   v.IGNORE_SECONDS_AT_START)
-        # Annoying Plex bug - it'll reset an already watched video to unwatched
-        playcount = None
-        last_played = None
+        # Not a real playback: keep the watched state and the date. Kodi has
+        # already replaced the date in its DB
+        with kodi_db.KodiVideoDB(lock=False) as kodidb:
+            playcount = kodidb.get_playcount(db_item['kodi_fileid'])
+        last_played = status['lastplayed']
         time = 0.0
         progress = 0.0
     LOG.debug('Resulting playback progress %s (%s of %s seconds) playcount %s',

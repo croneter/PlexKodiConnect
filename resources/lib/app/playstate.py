@@ -33,6 +33,7 @@ class PlayState(object):
         'muted': False,
         'playmethod': None,
         'playcount': None,
+        'lastplayed': None,  # Date in the Kodi DB when playback started
         'external_player': False,  # bool - xbmc.Player().isExternalPlayer()
         'markers': [],
         'markers_hidden': {},

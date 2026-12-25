@@ -675,6 +675,18 @@ class KodiVideoDB(common.KodiDBBase):
         except TypeError:
             pass
 
+    def get_lastplayed(self, file_id):
+        """
+        Returns the date of the last playback (as saved in the Kodi DB) for the
+        item file_id or None if not found or never played
+        """
+        self.cursor.execute('SELECT lastPlayed FROM files WHERE idFile = ? LIMIT 1',
+                            (file_id, ))
+        try:
+            return self.cursor.fetchone()[0]
+        except TypeError:
+            pass
+
     @db.catch_operationalerrors
     def set_resume(self, file_id, resume_seconds, total_seconds, playcount,
                    dateplayed):
