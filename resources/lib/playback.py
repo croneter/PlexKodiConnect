@@ -250,6 +250,7 @@ def _playback_init(plex_id, plex_type, playqueue, pos, resume):
     offset = _use_kodi_db_offset(playqueue.items[pos].plex_id,
                                  playqueue.items[pos].plex_type,
                                  playqueue.items[pos].offset) if resume else 0
+    pos, offset = _part_for_offset(playqueue, pos, offset)
     # New thread to release this one sooner (e.g. harddisk spinning up)
     thread = Thread(target=threaded_playback,
                     args=(playqueue.kodi_pl, pos, offset))
@@ -374,7 +375,8 @@ def _prep_playlist_stack(xml, resume):
                 'file': path,
                 'xml_video_element': item,
                 'listitem': listitem,
-                'part': part,
+                # For direct paths, the Kodi DB only has the file of part 1
+                'part': None if kodi_id and app.SYNC.direct_paths else part,
                 'playcount': api.viewcount(),
                 'offset': api.resume_point(),
                 'resume': resume if part == 0 and i + 1 == len(xml) else None,
@@ -412,6 +414,21 @@ def _process_stack(playqueue, stack):
         playlist_item.force_transcode = app.PLAYSTATE.force_transcode
         playlist_item.resume = item['resume']
         pos += 1
+
+
+def _part_for_offset(playqueue, pos, offset):
+    """
+    Returns the tuple (pos, offset) of the part to start with if the video at
+    playqueue position pos consists of several files. offset [seconds] is
+    relative to the start of the first part
+    """
+    durations = playqueue.items[pos].part_durations() if offset else []
+    for duration in durations[:-1]:
+        if offset < duration:
+            break
+        offset -= duration
+        pos += 1
+    return pos, offset
 
 
 def _use_kodi_db_offset(plex_id, plex_type, plex_offset):
@@ -557,10 +574,13 @@ def play_xml(playqueue, xml, offset=None, start_plex_id=None):
               offset, start_plex_id)
     start_item = start_plex_id if start_plex_id is not None \
         else playqueue.selectedItemID
-    for startpos, video in enumerate(xml):
+    startpos = 0
+    for video in xml:
         api = API(video)
         if api.plex_id == start_item:
             break
+        # One playqueue element per part, see _prep_playlist_stack()
+        startpos += len(video[0])
     else:
         startpos = 0
     stack = _prep_playlist_stack(xml, resume=False)
@@ -568,6 +588,7 @@ def play_xml(playqueue, xml, offset=None, start_plex_id=None):
         stack[startpos]['resume'] = True
     _process_stack(playqueue, stack)
     LOG.debug('Playqueue after play_xml update: %s', playqueue)
+    startpos, offset = _part_for_offset(playqueue, startpos, offset)
     thread = Thread(target=threaded_playback,
                     args=(playqueue.kodi_pl, startpos, offset))
     LOG.debug('Done play_xml, starting Kodi player at position %s', startpos)

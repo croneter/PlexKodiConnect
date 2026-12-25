@@ -363,6 +363,7 @@ class KodiMonitor(xbmc.Monitor):
         status.update(info)
         LOG.debug('Set the Plex container_key to: %s', container_key)
         status['container_key'] = container_key
+        status['item'] = item
         status['file'] = path
         status['kodi_id'] = kodi_id
         status['kodi_type'] = kodi_type
@@ -476,6 +477,12 @@ def _playback_progress(status, ended, db_item):
               v.KODI_IGNORESECONDSATSTART,
               v.KODI_IGNOREPERCENTATEND)
     totaltime = float(timing.kodi_time_to_millis(status['totaltime'])) / 1000
+    time = float(timing.kodi_time_to_millis(status['time'])) / 1000
+    # Kodi decides based on the current file only
+    kodi_time, kodi_progress = time, time / (totaltime or 0.000001)
+    if status['item']:
+        # NOT app.PLAYSTATE.item: that might already be the next part
+        time, totaltime = status['item'].add_previous_parts(time, totaltime)
     # Safety net should we ever get 0
     totaltime = totaltime or 0.000001
     last_played = timing.kodi_now()
@@ -492,7 +499,6 @@ def _playback_progress(status, ended, db_item):
         time = 0.0
         progress = 0.0
     else:
-        time = float(timing.kodi_time_to_millis(status['time'])) / 1000
         progress = time / totaltime
         LOG.debug('time %s, totaltime %s, progress %s, MARK_PLAYED_AT %s',
                   time, totaltime, progress, v.MARK_PLAYED_AT)
@@ -518,10 +524,10 @@ def _playback_progress(status, ended, db_item):
         LOG.debug('Deduced that video has ended: %s', ended)
         # Did we reach a different decision than Kodi and must thus reload
         # the skin to reflect that?
-        if not ended and progress > v.KODI_PLAYCOUNTMINIMUMPERCENT:
+        if not ended and kodi_progress > v.KODI_PLAYCOUNTMINIMUMPERCENT:
             reload_skin = True
-        elif time > v.IGNORE_SECONDS_AT_START \
-                and time < v.KODI_IGNORESECONDSATSTART:
+        elif kodi_time > v.IGNORE_SECONDS_AT_START \
+                and kodi_time < v.KODI_IGNORESECONDSATSTART:
             reload_skin = True
     if ended:
         playcount += 1

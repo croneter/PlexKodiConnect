@@ -29,6 +29,7 @@ class PlayState(object):
         'plex_id': None,
         'plex_type': None,
         'container_key': None,
+        'item': None,  # PlaylistItem() this status belongs to
         'volume': 100,
         'muted': False,
         'playmethod': None,
