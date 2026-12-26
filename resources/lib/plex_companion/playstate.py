@@ -264,12 +264,13 @@ class PlaystateMgr(backgroundthread.KillableThread):
                 continue
             else:
                 # Update the playstate info, such as playback progress
-                update_player_info(players)
                 try:
+                    update_player_info(players)
                     message = timeline(players)
-                except (TypeError, IndexError):
+                except (TypeError, IndexError, KeyError):
                     # We haven't had a chance to set the kodi_stream_index for
-                    # the currently playing item. Just skip for now
+                    # the currently playing item, Kodi has not opened its
+                    # streams yet or just changed the player. Just skip for now
                     self.sleep(1)
                     continue
                 else:
