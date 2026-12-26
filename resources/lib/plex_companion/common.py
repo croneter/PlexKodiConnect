@@ -167,14 +167,16 @@ def timeline_dict(playerid, typus):
         # Process audio and subtitle streams
         if typus == v.PLEX_PLAYLIST_TYPE_VIDEO:
             item.current_kodi_video_stream = info['currentvideostream']['index']
-            item.current_kodi_audio_stream = info['currentaudiostream']['index']
+            if item.audio_streams:
+                item.current_kodi_audio_stream = info['currentaudiostream']['index']
             item.current_kodi_sub_stream_enabled = info['subtitleenabled']
             try:
                 item.current_kodi_sub_stream = info['currentsubtitle']['index']
             except KeyError:
                 item.current_kodi_sub_stream = None
             answ['videoStreamID'] = str(item.current_plex_video_stream)
-            answ['audioStreamID'] = str(item.current_plex_audio_stream)
+            if item.audio_streams:
+                answ['audioStreamID'] = str(item.current_plex_audio_stream)
             # Mind the zero - meaning subs are deactivated
             answ['subtitleStreamID'] = str(item.current_plex_sub_stream or 0)
         return answ

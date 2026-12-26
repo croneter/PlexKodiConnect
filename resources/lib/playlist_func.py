@@ -256,7 +256,7 @@ class PlaylistItem(object):
             return
         self.init_kodi_streams()
         self.switch_to_plex_stream('video')
-        if utils.settings('audioStreamPick') == '0':
+        if self.audio_streams and utils.settings('audioStreamPick') == '0':
             self.switch_to_plex_stream('audio')
         if utils.settings('subtitleStreamPick') == '0':
             self.switch_to_plex_stream('subtitle')
@@ -265,7 +265,9 @@ class PlaylistItem(object):
 
     def init_kodi_streams(self):
         self._current_kodi_video_stream = self._current_index('video')
-        self._current_kodi_audio_stream = self._current_index('audio')
+        if self.audio_streams:
+            # Kodi has no index for a video without sound
+            self._current_kodi_audio_stream = self._current_index('audio')
         self._current_kodi_sub_stream_enabled = js.get_subtitle_enabled(self.playerid)
         self._current_kodi_sub_stream = self._current_index('subtitle')
 
