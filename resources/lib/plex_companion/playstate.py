@@ -36,7 +36,19 @@ def update_player_info(players):
     """
     for player in players.values():
         playerid = player['playerid']
-        app.PLAYSTATE.player_states[playerid].update(js.get_player_props(playerid))
+        status = app.PLAYSTATE.player_states[playerid]
+        info = js.get_player_props(playerid)
+        item = app.PLAYSTATE.item
+        if item and item.plex_id == status['plex_id'] and \
+                info['position'] in (status['position'], -1) and \
+                timing.kodi_time_to_millis(status['totaltime']) and \
+                not timing.kodi_time_to_millis(info['totaltime']):
+            # Playback is just being stopped and Kodi returns 0 for both. Keep
+            # the last values for the resume point. (The playlist position stays
+            # or turns to -1. If the next item is about to start, it is the new
+            # one already)
+            del info['time'], info['totaltime'], info['position']
+        status.update(info)
         app.PLAYSTATE.player_states[playerid]['volume'] = js.get_volume()
         app.PLAYSTATE.player_states[playerid]['muted'] = js.get_muted()
 
