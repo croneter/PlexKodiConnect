@@ -220,6 +220,7 @@ class PlaystateMgr(backgroundthread.KillableThread):
 
     def _run(self):
         signaled_playback_stop = True
+        waited_for_start = False
         self._start_webserver()
         self.gdm.start()
         last_check = timing.unix_timestamp()
@@ -253,9 +254,23 @@ class PlaystateMgr(backgroundthread.KillableThread):
                 self.sleep(1)
                 continue
             elif not players:
-                # Playback has just stopped, need to tell Plex
-                self.send_stop()
-                signaled_playback_stop = True
+                with app.APP.lock_playqueues:
+                    if js.get_players():
+                        # Kodi started the next item in the meantime
+                        continue
+                    if (app.PLAYSTATE.item and
+                            not app.PLAYSTATE.active_players and
+                            not waited_for_start):
+                        # PKC has just prepared the next item, Kodi is about to
+                        # play it. If we told the PMS that playback stopped, it
+                        # would end the new transcoding session. Wait a second
+                        waited_for_start = True
+                    else:
+                        # Playback has just stopped, need to tell Plex
+                        self.pms_timeline(None, self.stopped_timeline)
+                        signaled_playback_stop = True
+                if signaled_playback_stop:
+                    self.companion_timeline(self.stopped_timeline)
                 self.sleep(1)
                 continue
             elif not app.PLAYSTATE.item:
@@ -263,6 +278,7 @@ class PlaystateMgr(backgroundthread.KillableThread):
                 self.sleep(1)
                 continue
             else:
+                waited_for_start = False
                 # Update the playstate info, such as playback progress
                 update_player_info(players)
                 try:
