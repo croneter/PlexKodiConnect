@@ -465,6 +465,11 @@ def _conclude_playback(playqueue, pos):
         return
     listitem = item.api.listitem(listitem=transfer.PKCListItem, resume=False)
     listitem.setPath(item.file)
+    if v.KODIVERSION > 20:
+        # Have Kodi call us again should the user return to this item. The PMS
+        # might otherwise deny access to the file. Kodi 20 does so without
+        # this property and can crash with it
+        listitem.setProperty('ForceResolvePlugin', 'true')
     if item.playmethod != v.PLAYBACK_METHOD_DIRECT_PATH:
         listitem.setSubtitles(item.api.cache_external_subs())
     # Persist the current PlaylistItem so we can fall back to PMS on failure
