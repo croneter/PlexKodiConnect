@@ -38,7 +38,7 @@ class PlaylistItem(object):
     playmethod = None  [str] either 'DirectPath', 'DirectStream', 'Transcode'
     playcount = None   [int] how many times the item has already been played
     offset = None      [int] the item's view offset UPON START in Plex time
-    part = 0           [int] part number if Plex video consists of mult. parts
+    part = None        [int] part number if we queued all parts of a Plex video
     force_transcode    [bool] defaults to False
     """
 
@@ -58,8 +58,9 @@ class PlaylistItem(object):
         self.playerid = None
         # Transcoding quality, if needed
         self.quality = None
-        # If Plex video consists of several parts; part number
-        self.part = 0
+        # If Plex video consists of several parts; part number. None if we did
+        # not add the parts to the queue ourselves (e.g. direct paths)
+        self.part = None
         self.force_transcode = False
         # Shall we ask user to resume this item?
         #   None: ask user to resume
@@ -89,6 +90,30 @@ class PlaylistItem(object):
         self._plex_id = value
         self._uri = ('server://%s/com.plexapp.plugins.library/library/metadata/%s' %
                      (app.CONN.machine_identifier, value))
+
+    def part_durations(self):
+        """
+        Returns the durations [seconds] of all parts of this video
+
+        The list is empty if the video consists of a single file.
+        """
+        if self.part is None or self.api is None:
+            return []
+        durations = self.api.part_durations()
+        return durations if len(durations) > 1 and all(durations) else []
+
+    def add_previous_parts(self, time, totaltime):
+        """
+        Returns the tuple (time, totaltime) [seconds] for the entire video
+
+        Kodi plays the files of a video with several parts one by one, whereas
+        Plex positions (and thus our resume points) are relative to the start
+        of the very first part.
+        """
+        durations = self.part_durations()
+        if not durations:
+            return time, totaltime
+        return time + sum(durations[:self.part]), sum(durations)
 
     @property
     def uri(self):

@@ -416,6 +416,19 @@ class Base(object):
         runtime = cast(float, self.xml.get('duration')) or 0.0
         return int(runtime * v.PLEX_TO_KODI_TIMEFACTOR)
 
+    def part_durations(self):
+        """
+        Returns a list with the durations [float, seconds] of all the files
+        this element consists of. Usually, that's just one.
+        Returns an empty list if there are several versions of the element, as
+        the user might still have to choose one.
+        """
+        media = self.xml.findall('./Media')
+        if len(media) != 1:
+            return []
+        return [(cast(float, part.get('duration')) or 0.0) * v.PLEX_TO_KODI_TIMEFACTOR
+                for part in media[0].findall('./Part')]
+
     def leave_count(self):
         """
         Returns the following dict or None
