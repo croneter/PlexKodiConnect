@@ -23,7 +23,7 @@ def triage(mode, params, path, arguments, itemid):
         return
     elif mode == 'route_to_extras':
         # Hack so we can store this path in the Kodi DB
-        handle = ('plugin://%s?mode=extras&plex_id=%s'
+        handle = ('plugin://%s/?mode=extras&plex_id=%s'
                   % (v.ADDON_ID, params.get('plex_id')))
         xbmc.executebuiltin('ActivateWindow(videos,\"%s\",return)' % handle)
         return
@@ -99,7 +99,7 @@ def triage(mode, params, path, arguments, itemid):
                                    query=params.get('query'))
         elif mode == 'route_to_extras':
             # Hack so we can store this path in the Kodi DB
-            handle = ('plugin://%s?mode=extras&plex_id=%s'
+            handle = ('plugin://%s/?mode=extras&plex_id=%s'
                       % (v.ADDON_ID, params.get('plex_id')))
             xbmc.executebuiltin('ActivateWindow(videos,\"%s\",return)' % handle)
 

@@ -151,6 +151,6 @@ class ContextMenu(object):
         """
         Displays a list of elements for all the extras of the Plex element
         """
-        handle = ('plugin://plugin.video.plexkodiconnect?mode=extras&plex_id=%s'
+        handle = ('plugin://plugin.video.plexkodiconnect/?mode=extras&plex_id=%s'
                   % self.plex_id)
         xbmc.executebuiltin('ActivateWindow(videos,\"%s\",return)' % handle)
