@@ -618,7 +618,11 @@ class Service(object):
             elif app.APP.is_playing:
                 skip_plex_markers.check()
 
-            xbmc.sleep(200)
+            # The user waits for playback to start if there is a command
+            for _ in range(4):
+                xbmc.sleep(50)
+                if utils.window('plexkodiconnect.command'):
+                    break
 
         # EXITING PKC
         # Tell all threads to terminate (e.g. several lib sync threads)

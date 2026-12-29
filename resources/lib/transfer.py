@@ -137,7 +137,9 @@ def wait_for_transfer(source='main'):
             LOG.debug('Received')
             result = json.loads(result)
             return de_serialize(result)
-        xbmc.sleep(50)
+        # The user waits for the main thread. Leave Kodi more time if default.py
+        # just let a playback startup fail
+        xbmc.sleep(10 if source == 'main' else 50)
 
 
 def convert_pkc_to_listitem(pkc_listitem):
