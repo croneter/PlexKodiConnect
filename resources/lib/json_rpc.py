@@ -234,6 +234,14 @@ def skipto(position):
                                         "to": position})
 
 
+def play_playlist(playlistid, position):
+    """
+    Starts the Kodi playlist with playlistid [int] at position [int]
+    """
+    JsonRPC("Player.Open").execute({"item": {"playlistid": playlistid,
+                                             "position": position}})
+
+
 def input_up():
     """
     Tells Kodi the user pushed up
