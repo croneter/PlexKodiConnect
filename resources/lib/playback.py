@@ -584,7 +584,9 @@ def threaded_playback(kodi_playlist, startpos, offset):
     """
     LOG.debug('threaded_playback with startpos %s, offset %s',
               startpos, offset)
-    app.APP.player.play(kodi_playlist, None, False, startpos)
+    # Player().play() selects the playlist right away. Kodi resets this at the
+    # end of the startup that _ensure_resolve() let fail and then plays nothing
+    js.play_playlist(kodi_playlist.getPlayListId(), startpos)
     offset = offset if offset else 0
     i = 0
     while not app.APP.is_playing or not js.get_player_ids():
