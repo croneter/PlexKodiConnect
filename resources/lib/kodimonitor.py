@@ -658,6 +658,12 @@ def _videolibrary_onupdate(data):
         # Kodi updates an item immediately after playback. Hence we do NOT
         # increase or decrease the viewcount
         return
+    if data.get('playcount') is None and \
+            any(status['kodi_id'] == kodi_id and status['kodi_type'] == kodi_type
+                for status in app.PLAYSTATE.player_states.values()):
+        # Kodi went on to the next item: PLAYSTATE.item is already the next
+        # one, the player's state is still the one of the item just left
+        return
     # Send notification to the server.
     with PlexDB(lock=False) as plexdb:
         db_item = plexdb.item_by_kodi_id(kodi_id, kodi_type)
